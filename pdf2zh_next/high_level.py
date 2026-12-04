@@ -323,12 +323,20 @@ async def _translate_in_subprocess(
     )
     logger_queue = multiprocessing.Queue()
     cancel_event = threading.Event()
+    translate_process = None
 
     def recv_thread():
         while True:
             if cancel_event.is_set():
                 break
             try:
+                if not pipe_progress_recv.poll(0.25):
+                    if translate_process is not None and translate_process.exitcode is not None:
+                        cb.error_callback(IPCError(
+                            f"Translation subprocess exited unexpectedly (exit {translate_process.exitcode})"
+                        ))
+                        break
+                    continue
                 event = pipe_progress_recv.recv()
                 if event is None:
                     logger.debug("recv none event")
@@ -367,7 +375,7 @@ async def _translate_in_subprocess(
     def log_thread():
         while True:
             try:
-                record = logger_queue.get()
+                record = logger_queue.get(timeout=0.5)
                 if record is None:
                     logger.info("Listener stopped.")
                     break
@@ -376,8 +384,9 @@ async def _translate_in_subprocess(
                 logger.info("Listener stopped.")
                 break
             except queue.Empty:
-                logger.info("Listener stopped.")
-                break
+                if cancel_event.is_set():
+                    break
+                continue
             except Exception:
                 logger.error("Failure in listener_process")
                 break
@@ -398,6 +407,9 @@ async def _translate_in_subprocess(
         ),
     )
     translate_process.start()
+    # Parent retaining the child's send end masks EOF after native crashes.
+    pipe_progress_send.close()
+    pipe_cancel_message_recv.close()
     cancel_flag = False
     try:
         async for event in cb:

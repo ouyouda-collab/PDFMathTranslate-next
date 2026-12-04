@@ -70,7 +70,8 @@ def _create_translator_instance(
                 )
 
             # Health check: perform a short translation ignoring cache to validate translator availability
-            translator.translate("Hello", ignore_cache=True)
+            if translator.name != "google":
+                translator.translate("Hello", ignore_cache=True)
             return translator, recommended_qps, recommended_pool_max_workers
 
     raise ValueError("No translator found")

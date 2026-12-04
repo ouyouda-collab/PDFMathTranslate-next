@@ -138,6 +138,13 @@ GUI_PASSWORD_FIELDS.append("openai_api_key")
 GUI_SENSITIVE_FIELDS.append("openai_base_url")
 
 
+class HunyuanLocalSettings(BaseModel):
+    translate_engine_type: Literal["HunyuanLocal"] = Field(default="HunyuanLocal")
+
+    def validate_settings(self) -> None:
+        pass
+
+
 class BingSettings(BaseModel):
     """Bing Translation settings"""
 
@@ -836,6 +843,7 @@ TRANSLATION_ENGINE_SETTING_TYPE: TypeAlias = (
     | OpenAISettings
     | AliyunDashScopeSettings
     | GoogleSettings
+    | HunyuanLocalSettings
     | BingSettings
     | DeepLSettings
     | DeepSeekSettings

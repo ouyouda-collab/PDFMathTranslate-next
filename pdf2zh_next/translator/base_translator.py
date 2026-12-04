@@ -69,6 +69,12 @@ class BaseTranslator(ABC):
         """
         self.cache.add_params(k, v)
 
+    def cache_key(self, text):
+        return text
+
+    def valid_cached_translation(self, translation):
+        return True
+
     def translate(self, text, ignore_cache=False, rate_limit_params: dict = None):
         """
         Translate the text, and the other part should call this method.
@@ -78,8 +84,8 @@ class BaseTranslator(ABC):
         self.translate_call_count += 1
         if not (self.ignore_cache or ignore_cache):
             try:
-                cache = self.cache.get(text)
-                if cache is not None:
+                cache = self.cache.get(self.cache_key(text))
+                if cache is not None and self.valid_cached_translation(cache):
                     self.translate_cache_call_count += 1
                     return cache
             except Exception as e:
@@ -87,7 +93,7 @@ class BaseTranslator(ABC):
         self.rate_limiter.wait(rate_limit_params)
         translation = self.do_translate(text, rate_limit_params)
         if not (self.ignore_cache or ignore_cache):
-            self.cache.set(text, translation)
+            self.cache.set(self.cache_key(text), translation)
         return translation
 
     def llm_translate(self, text, ignore_cache=False, rate_limit_params: dict = None):

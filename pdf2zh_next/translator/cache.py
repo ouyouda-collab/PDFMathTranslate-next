@@ -1,4 +1,5 @@
 import json
+import os
 import logging
 from pathlib import Path
 
@@ -100,7 +101,7 @@ class TranslationCache:
 
 
 def init_db(remove_exists=False):
-    cache_folder = Path.home() / ".cache" / "pdf2zh_next"
+    cache_folder = Path(os.environ.get("PDF2ZH_BOOK_CACHE") or Path.home() / ".cache" / "pdf2zh_next")
     cache_folder.mkdir(parents=True, exist_ok=True)
     # The current version does not support database migration, so add the version number to the file name.
     cache_db_path = cache_folder / "cache.v1.db"

@@ -59,6 +59,7 @@ class QwenMtTranslator(BaseTranslator):
             "ru": "Russian",
             "es": "Spanish",
             "it": "Italian",
+            "tr": "Turkish",
         }
 
         return langdict[input_lang]
